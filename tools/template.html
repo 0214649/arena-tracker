@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arena God Tracker</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='80' font-size='80'>&#9876;&#65039;</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ground: #010a13;
+    --panel: #0a1428;
+    --line: #1e2328;
+    --line-lit: #3c3c41;
+    --gold: #c8aa6e;
+    --gold-deep: #785a28;
+    --parchment: #f0e6d2;
+    --stone: #a09b8c;
+    --magic: #0ac8b9;
+    --danger: #d13639;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { background: var(--ground); }
+  body {
+    font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--parchment);
+    background:
+      radial-gradient(1100px 500px at 50% -180px, rgba(200,170,110,.10), transparent 65%),
+      var(--ground);
+    min-height: 100vh;
+  }
+  .frame { max-width: 1060px; margin: 0 auto; padding: 0 20px 80px; }
+
+  /* ---- command bar ---- */
+  header {
+    position: sticky; top: 0; z-index: 10;
+    background: linear-gradient(to bottom, rgba(1,10,19,.97) 75%, rgba(1,10,19,0));
+    padding: 22px 0 26px;
+  }
+  .bar {
+    max-width: 1060px; margin: 0 auto; padding: 0 20px;
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .title-row { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+  h1 {
+    font-family: "Cinzel", serif; font-weight: 700;
+    font-size: clamp(20px, 3.4vw, 30px);
+    letter-spacing: .12em; text-transform: uppercase;
+    color: var(--gold);
+    text-wrap: balance;
+  }
+  .count {
+    font-family: "Cinzel", serif; font-weight: 600;
+    font-size: clamp(16px, 2.6vw, 22px);
+    color: var(--parchment);
+    font-variant-numeric: tabular-nums;
+  }
+  .count .of { color: var(--stone); font-size: .75em; }
+  .progress {
+    height: 6px; border: 1px solid var(--gold-deep); border-radius: 3px;
+    background: var(--panel); overflow: hidden;
+  }
+  .progress > div {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, var(--gold-deep), var(--gold) 60%, var(--parchment));
+    transition: width .35s ease;
+  }
+  .controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .search {
+    flex: 1 1 200px; min-width: 160px;
+    background: var(--panel); border: 1px solid var(--line-lit); border-radius: 2px;
+    color: var(--parchment); font-size: 14px; padding: 8px 12px;
+  }
+  .search::placeholder { color: var(--stone); }
+  .search:focus { outline: none; border-color: var(--magic); }
+  .seg { display: flex; border: 1px solid var(--line-lit); border-radius: 2px; overflow: hidden; }
+  .seg button {
+    background: var(--panel); color: var(--stone); border: none; cursor: pointer;
+    font-size: 12px; letter-spacing: .08em; text-transform: uppercase;
+    padding: 8px 14px;
+  }
+  .seg button + button { border-left: 1px solid var(--line-lit); }
+  .seg button.on { background: var(--gold-deep); color: var(--parchment); }
+  .seg button:focus-visible, .reset:focus-visible, .search:focus-visible { outline: 2px solid var(--magic); outline-offset: -2px; }
+  .reset {
+    background: transparent; border: 1px solid var(--line-lit); border-radius: 2px;
+    color: var(--stone); cursor: pointer;
+    font-size: 12px; letter-spacing: .08em; text-transform: uppercase;
+    padding: 8px 14px;
+    transition: color .15s, border-color .15s, background .15s;
+  }
+  .reset:hover { color: var(--parchment); border-color: var(--stone); }
+  .reset.armed {
+    background: var(--danger); border-color: var(--danger); color: #fff;
+  }
+
+  /* ---- grid ---- */
+  .grid {
+    display: grid; gap: 14px 10px;
+    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  }
+  .champ {
+    background: none; border: none; padding: 0; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    font: inherit; color: var(--stone);
+  }
+  .champ:focus-visible .portrait { outline: 2px solid var(--magic); outline-offset: 2px; }
+  .portrait {
+    position: relative; width: 100%; aspect-ratio: 1;
+    border: 1px solid var(--line-lit); border-radius: 1px;
+    overflow: hidden; background: var(--panel);
+  }
+  .portrait img {
+    width: 100%; height: 100%; display: block; object-fit: cover;
+    transition: filter .15s ease, transform .15s ease;
+  }
+  .champ:hover img { transform: scale(1.06); }
+  .champ:hover .portrait { border-color: var(--gold); }
+  .name {
+    font-size: 11.5px; letter-spacing: .02em; line-height: 1.2;
+    text-align: center; max-width: 100%;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  /* checked state — client-style gold wash + check */
+  .champ.done img { filter: brightness(.4) saturate(.75); }
+  .portrait::after {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(to top, rgba(200,170,110,.75), rgba(200,170,110,.08) 55%, transparent);
+    opacity: 0; transition: opacity .15s ease;
+  }
+  .champ.done .portrait::after { opacity: 1; }
+  .tick {
+    position: absolute; inset: 0; display: grid; place-items: center;
+    opacity: 0; transform: scale(.6); transition: opacity .15s ease, transform .15s ease;
+  }
+  .champ.done .tick { opacity: 1; transform: scale(1); }
+  .tick svg { width: 46%; height: 46%; filter: drop-shadow(0 1px 2px rgba(0,0,0,.8)); }
+  .champ.done .name { color: var(--gold); }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+  .empty { color: var(--stone); text-align: center; padding: 48px 0; font-size: 14px; display: none; }
+  footer {
+    margin-top: 48px; text-align: center;
+    color: var(--stone); font-size: 12px; letter-spacing: .04em;
+  }
+  footer b { color: var(--gold); font-weight: 600; }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="title-row">
+      <h1>Arena God Tracker</h1>
+      <div class="count"><span id="won">0</span><span class="of"> / <span id="total">0</span> champions won</span></div>
+    </div>
+    <div class="progress"><div id="pbar"></div></div>
+    <div class="controls">
+      <input class="search" id="search" type="search" placeholder="Search champion&hellip;" autocomplete="off">
+      <div class="seg" role="group" aria-label="Filter">
+        <button data-f="all" class="on">All</button>
+        <button data-f="done">Won</button>
+        <button data-f="todo">Left</button>
+      </div>
+      <button class="reset" id="reset">Reset all</button>
+    </div>
+  </div>
+</header>
+
+<main class="frame">
+  <div class="grid" id="grid"></div>
+  <p class="empty" id="empty">No champion matches.</p>
+  <footer>Progress is saved in this browser &middot; first place in <b>Arena</b> checks the box</footer>
+</main>
+
+<script>
+const ICONS = __ICONS__;
+const ROSTER = __ROSTER__;
+const DEFAULT_CHECKED = __DEFAULT_CHECKED__;
+const KEY = "arena-god-progress-v1";
+
+let state = load();
+function load() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) return new Set(JSON.parse(raw).filter(n => ROSTER.includes(n)));
+  } catch (e) {}
+  return new Set(DEFAULT_CHECKED);
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify([...state])); } catch (e) {}
+}
+
+const grid = document.getElementById("grid");
+const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5.2 5.5L20 6.5" fill="none" stroke="#f0e6d2" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const tiles = new Map();
+for (const name of ROSTER) {
+  const b = document.createElement("button");
+  b.className = "champ";
+  b.setAttribute("aria-pressed", "false");
+  b.innerHTML = '<span class="portrait"><img alt="" loading="lazy" src="' + ICONS[name] + '"><span class="tick">' + CHECK + '</span></span><span class="name">' + name + '</span>';
+  b.addEventListener("click", () => toggle(name));
+  grid.appendChild(b);
+  tiles.set(name, b);
+}
+
+function toggle(name) {
+  state.has(name) ? state.delete(name) : state.add(name);
+  save(); render();
+}
+
+let filter = "all", query = "";
+function render() {
+  let visible = 0;
+  for (const [name, b] of tiles) {
+    const done = state.has(name);
+    b.classList.toggle("done", done);
+    b.setAttribute("aria-pressed", String(done));
+    const matchQ = name.toLowerCase().includes(query);
+    const matchF = filter === "all" || (filter === "done") === done;
+    const show = matchQ && matchF;
+    b.style.display = show ? "" : "none";
+    if (show) visible++;
+  }
+  document.getElementById("empty").style.display = visible ? "none" : "block";
+  document.getElementById("won").textContent = state.size;
+  document.getElementById("total").textContent = ROSTER.length;
+  document.getElementById("pbar").style.width = (100 * state.size / ROSTER.length) + "%";
+}
+
+document.getElementById("search").addEventListener("input", e => {
+  query = e.target.value.toLowerCase().trim(); render();
+});
+for (const b of document.querySelectorAll(".seg button")) {
+  b.addEventListener("click", () => {
+    filter = b.dataset.f;
+    document.querySelectorAll(".seg button").forEach(x => x.classList.toggle("on", x === b));
+    render();
+  });
+}
+
+/* Reset with inline are-you-sure guard (no popups) */
+const resetBtn = document.getElementById("reset");
+let armed = false, disarmTimer = null;
+resetBtn.addEventListener("click", () => {
+  if (!armed) {
+    armed = true;
+    resetBtn.classList.add("armed");
+    resetBtn.textContent = "Sure? Click again to wipe";
+    disarmTimer = setTimeout(disarm, 4000);
+  } else {
+    clearTimeout(disarmTimer);
+    state = new Set();
+    save(); disarm(); render();
+  }
+});
+function disarm() {
+  armed = false;
+  resetBtn.classList.remove("armed");
+  resetBtn.textContent = "Reset all";
+}
+
+render();
+</script>
+</body>
+</html>
