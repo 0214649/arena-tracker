@@ -12,6 +12,7 @@
   :root {
     --ground: #010a13;
     --panel: #0a1428;
+    --panel-lit: #0f1e33;
     --line: #1e2328;
     --line-lit: #3c3c41;
     --gold: #c8aa6e;
@@ -43,7 +44,7 @@
     max-width: 1060px; margin: 0 auto; padding: 0 20px;
     display: flex; flex-direction: column; gap: 14px;
   }
-  .title-row { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+  .title-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
   h1 {
     font-family: "Cinzel", serif; font-weight: 700;
     font-size: clamp(20px, 3.4vw, 30px);
@@ -58,6 +59,26 @@
     font-variant-numeric: tabular-nums;
   }
   .count .of { color: var(--stone); font-size: .75em; }
+  .chip {
+    margin-left: auto;
+    display: flex; align-items: center; gap: 10px;
+    background: var(--panel); border: 1px solid var(--gold-deep); border-radius: 2px;
+    color: var(--parchment); cursor: pointer; font: inherit;
+    padding: 5px 14px 5px 6px;
+  }
+  .chip:hover { border-color: var(--gold); background: var(--panel-lit); }
+  .chip .who { display: flex; flex-direction: column; align-items: flex-start; }
+  .chip .who small { color: var(--stone); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; }
+  .chip .who b { font-weight: 600; font-size: 14px; }
+  .avatar {
+    width: 34px; height: 34px; border-radius: 2px; flex: none;
+    border: 1px solid var(--gold-deep); object-fit: cover; display: block;
+  }
+  .avatar.mono {
+    display: grid; place-items: center;
+    background: var(--panel-lit); color: var(--gold);
+    font-family: "Cinzel", serif; font-weight: 700; font-size: 12px;
+  }
   .progress {
     height: 6px; border: 1px solid var(--gold-deep); border-radius: 3px;
     background: var(--panel); overflow: hidden;
@@ -83,18 +104,24 @@
   }
   .seg button + button { border-left: 1px solid var(--line-lit); }
   .seg button.on { background: var(--gold-deep); color: var(--parchment); }
-  .seg button:focus-visible, .reset:focus-visible, .search:focus-visible { outline: 2px solid var(--magic); outline-offset: -2px; }
-  .reset {
+  button:focus-visible, input:focus-visible, .champ:focus-visible .portrait { outline: 2px solid var(--magic); outline-offset: -2px; }
+  .ghost {
     background: transparent; border: 1px solid var(--line-lit); border-radius: 2px;
     color: var(--stone); cursor: pointer;
     font-size: 12px; letter-spacing: .08em; text-transform: uppercase;
     padding: 8px 14px;
     transition: color .15s, border-color .15s, background .15s;
   }
-  .reset:hover { color: var(--parchment); border-color: var(--stone); }
-  .reset.armed {
-    background: var(--danger); border-color: var(--danger); color: #fff;
+  .ghost:hover { color: var(--parchment); border-color: var(--stone); }
+  .ghost.armed { background: var(--danger); border-color: var(--danger); color: #fff; }
+  .gold-btn {
+    background: var(--gold-deep); border: 1px solid var(--gold); border-radius: 2px;
+    color: var(--parchment); cursor: pointer;
+    font-size: 12px; letter-spacing: .08em; text-transform: uppercase;
+    padding: 8px 16px;
   }
+  .gold-btn:hover { background: #8a6a30; }
+  .gold-btn:disabled { opacity: .4; cursor: default; }
 
   /* ---- grid ---- */
   .grid {
@@ -106,7 +133,6 @@
     display: flex; flex-direction: column; align-items: center; gap: 6px;
     font: inherit; color: var(--stone);
   }
-  .champ:focus-visible .portrait { outline: 2px solid var(--magic); outline-offset: 2px; }
   .portrait {
     position: relative; width: 100%; aspect-ratio: 1;
     border: 1px solid var(--line-lit); border-radius: 1px;
@@ -123,7 +149,6 @@
     text-align: center; max-width: 100%;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
-  /* checked state — client-style gold wash + check */
   .champ.done img { filter: brightness(.4) saturate(.75); }
   .portrait::after {
     content: ""; position: absolute; inset: 0;
@@ -138,15 +163,79 @@
   .champ.done .tick { opacity: 1; transform: scale(1); }
   .tick svg { width: 46%; height: 46%; filter: drop-shadow(0 1px 2px rgba(0,0,0,.8)); }
   .champ.done .name { color: var(--gold); }
-  @media (prefers-reduced-motion: reduce) {
-    * { transition: none !important; }
-  }
   .empty { color: var(--stone); text-align: center; padding: 48px 0; font-size: 14px; display: none; }
   footer {
     margin-top: 48px; text-align: center;
     color: var(--stone); font-size: 12px; letter-spacing: .04em;
   }
   footer b { color: var(--gold); font-weight: 600; }
+
+  /* ---- profile overlay ---- */
+  .overlay {
+    position: fixed; inset: 0; z-index: 20; display: none;
+    background: rgba(1,10,19,.88);
+    overflow-y: auto; padding: 40px 16px;
+  }
+  .overlay.open { display: block; }
+  .sheet {
+    max-width: 620px; margin: 0 auto;
+    background: var(--panel); border: 1px solid var(--gold-deep); border-radius: 2px;
+    padding: 28px;
+  }
+  .sheet h2 {
+    font-family: "Cinzel", serif; font-weight: 600; font-size: 18px;
+    letter-spacing: .12em; text-transform: uppercase; color: var(--gold);
+    margin-bottom: 18px;
+  }
+  .sheet-head { display: flex; align-items: baseline; gap: 12px; }
+  .sheet-head .ghost { margin-left: auto; }
+  .plist { display: flex; flex-direction: column; gap: 10px; margin-bottom: 22px; }
+  .pcard {
+    display: flex; align-items: center; gap: 14px;
+    background: var(--panel-lit); border: 1px solid var(--line-lit); border-radius: 2px;
+    padding: 10px 14px;
+  }
+  .pcard.active { border-color: var(--gold); }
+  .pcard .avatar { width: 44px; height: 44px; }
+  .pcard .meta { flex: 1; min-width: 0; }
+  .pcard .meta b { display: block; font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pcard .meta span { color: var(--stone); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .pcard .mini { height: 4px; margin-top: 6px; border-radius: 2px; background: var(--ground); overflow: hidden; }
+  .pcard .mini > div { height: 100%; background: linear-gradient(90deg, var(--gold-deep), var(--gold)); }
+  .pcard .acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .pcard .acts button { padding: 6px 10px; font-size: 11px; }
+  .form-block {
+    border-top: 1px solid var(--line); padding-top: 18px; margin-top: 4px;
+    display: none; flex-direction: column; gap: 14px;
+  }
+  .form-block.open { display: flex; }
+  .form-block label { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--stone); display: block; margin-bottom: 6px; }
+  .form-block input[type=text] {
+    width: 100%; background: var(--ground); border: 1px solid var(--line-lit); border-radius: 2px;
+    color: var(--parchment); font-size: 14px; padding: 9px 12px;
+  }
+  .form-block input[type=text]:focus { outline: none; border-color: var(--magic); }
+  .avatar-row { display: flex; align-items: center; gap: 14px; }
+  .avatar-row .avatar { width: 56px; height: 56px; }
+  .icon-strip {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 5px;
+    max-height: 132px; overflow-y: auto;
+    border: 1px solid var(--line); border-radius: 2px; padding: 6px;
+    background: var(--ground);
+  }
+  .icon-strip button { border: 1px solid transparent; border-radius: 2px; background: none; padding: 0; cursor: pointer; }
+  .icon-strip img { width: 100%; display: block; border-radius: 2px; }
+  .icon-strip button:hover, .icon-strip button.sel { border-color: var(--gold); }
+  .form-acts { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .hint { color: var(--stone); font-size: 12px; }
+  .share-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 16px; margin-top: 18px; }
+  .share-row input {
+    flex: 1 1 220px; background: var(--ground); border: 1px solid var(--line-lit); border-radius: 2px;
+    color: var(--stone); font-size: 12px; padding: 8px 10px; font-family: ui-monospace, monospace;
+  }
+  .share-row input:focus { outline: none; border-color: var(--magic); color: var(--parchment); }
+  .toast { color: var(--magic); font-size: 12px; min-height: 15px; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
 <body>
@@ -154,7 +243,11 @@
   <div class="bar">
     <div class="title-row">
       <h1>Arena Tracker</h1>
-      <div class="count"><span id="won">0</span><span class="of"> / <span id="total">0</span> champions won</span></div>
+      <div class="count"><span id="won">0</span><span class="of"> / <span id="total">0</span> won</span></div>
+      <button class="chip" id="chip" aria-haspopup="dialog">
+        <span id="chip-avatar"></span>
+        <span class="who"><small>Profile</small><b id="chip-name"></b></span>
+      </button>
     </div>
     <div class="progress"><div id="pbar"></div></div>
     <div class="controls">
@@ -164,7 +257,7 @@
         <button data-f="done">Won</button>
         <button data-f="todo">Left</button>
       </div>
-      <button class="reset" id="reset">Reset all</button>
+      <button class="ghost" id="reset">Reset all</button>
     </div>
   </div>
 </header>
@@ -172,27 +265,100 @@
 <main class="frame">
   <div class="grid" id="grid"></div>
   <p class="empty" id="empty">No champion matches.</p>
-  <footer>Progress is saved in this browser &middot; first place in <b>Arena</b> checks the box</footer>
+  <footer>Progress is saved per profile, in this browser &middot; first place in <b>Arena</b> checks the box</footer>
 </main>
+
+<div class="overlay" id="overlay" role="dialog" aria-label="Profiles">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2>Profiles</h2>
+      <button class="ghost" id="close-overlay">Back to grid</button>
+    </div>
+    <div class="plist" id="plist"></div>
+    <button class="gold-btn" id="new-profile">&#43; New profile</button>
+    <div class="form-block" id="form">
+      <div>
+        <label for="pname">Name</label>
+        <input type="text" id="pname" maxlength="24" placeholder="Summoner name" autocomplete="off">
+      </div>
+      <div>
+        <label>Profile picture &mdash; pick a champion or upload your own</label>
+        <div class="avatar-row">
+          <span id="preview"></span>
+          <div style="flex:1">
+            <div class="icon-strip" id="icon-strip"></div>
+          </div>
+        </div>
+      </div>
+      <div class="form-acts">
+        <button class="gold-btn" id="save-profile">Create</button>
+        <button class="ghost" id="upload-btn">Upload picture</button>
+        <input type="file" id="upload" accept="image/*" hidden>
+        <button class="ghost" id="cancel-form">Cancel</button>
+        <span class="hint" id="form-hint"></span>
+      </div>
+    </div>
+    <div class="share-row">
+      <input id="code-io" placeholder="Paste a share code here to import a profile" autocomplete="off" spellcheck="false">
+      <button class="ghost" id="import-code">Import</button>
+      <span class="toast" id="toast"></span>
+    </div>
+  </div>
+</div>
 
 <script>
 const ICONS = __ICONS__;
 const ROSTER = __ROSTER__;
 const DEFAULT_CHECKED = __DEFAULT_CHECKED__;
-const KEY = "arena-god-progress-v1";
+const STORE_KEY = "arena-tracker-v2";
+const LEGACY_KEY = "arena-god-progress-v1";
 
-let state = load();
-function load() {
+/* ---------- storage ---------- */
+function loadDb() {
   try {
-    const raw = localStorage.getItem(KEY);
-    if (raw) return new Set(JSON.parse(raw).filter(n => ROSTER.includes(n)));
+    const d = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
+    if (d && Array.isArray(d.profiles) && d.profiles.length) return d;
   } catch (e) {}
-  return new Set(DEFAULT_CHECKED);
+  // First run: seed the 021 profile; fold in any progress from the pre-profile version.
+  const seed = new Set(DEFAULT_CHECKED);
+  try {
+    const old = JSON.parse(localStorage.getItem(LEGACY_KEY) || "null");
+    if (Array.isArray(old)) old.forEach(n => seed.add(n));
+  } catch (e) {}
+  return {
+    active: "p021",
+    profiles: [{ id: "p021", name: "021", avatar: null, checks: [...seed].filter(n => ROSTER.includes(n)) }],
+  };
 }
-function save() {
-  try { localStorage.setItem(KEY, JSON.stringify([...state])); } catch (e) {}
+let db = loadDb();
+function saveDb() { try { localStorage.setItem(STORE_KEY, JSON.stringify(db)); } catch (e) {} }
+saveDb();
+function active() {
+  let p = db.profiles.find(p => p.id === db.active);
+  if (!p) { p = db.profiles[0]; db.active = p.id; }
+  return p;
+}
+const uid = () => "p" + Math.random().toString(36).slice(2, 9);
+
+/* ---------- avatar rendering ---------- */
+function avatarEl(p, cls) {
+  if (p.avatar && ICONS[p.avatar]) {
+    const img = document.createElement("img");
+    img.className = cls; img.alt = ""; img.src = ICONS[p.avatar];
+    return img;
+  }
+  if (p.avatar && p.avatar.startsWith("data:")) {
+    const img = document.createElement("img");
+    img.className = cls; img.alt = ""; img.src = p.avatar;
+    return img;
+  }
+  const d = document.createElement("span");
+  d.className = cls + " mono";
+  d.textContent = (p.name || "?").slice(0, 3).toUpperCase();
+  return d;
 }
 
+/* ---------- champion grid ---------- */
 const grid = document.getElementById("grid");
 const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5.2 5.5L20 6.5" fill="none" stroke="#f0e6d2" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const tiles = new Map();
@@ -201,33 +367,35 @@ for (const name of ROSTER) {
   b.className = "champ";
   b.setAttribute("aria-pressed", "false");
   b.innerHTML = '<span class="portrait"><img alt="" loading="lazy" src="' + ICONS[name] + '"><span class="tick">' + CHECK + '</span></span><span class="name">' + name + '</span>';
-  b.addEventListener("click", () => toggle(name));
+  b.addEventListener("click", () => {
+    const p = active(), i = p.checks.indexOf(name);
+    i >= 0 ? p.checks.splice(i, 1) : p.checks.push(name);
+    saveDb(); render();
+  });
   grid.appendChild(b);
   tiles.set(name, b);
 }
 
-function toggle(name) {
-  state.has(name) ? state.delete(name) : state.add(name);
-  save(); render();
-}
-
 let filter = "all", query = "";
 function render() {
+  const p = active();
+  const set = new Set(p.checks);
   let visible = 0;
   for (const [name, b] of tiles) {
-    const done = state.has(name);
+    const done = set.has(name);
     b.classList.toggle("done", done);
     b.setAttribute("aria-pressed", String(done));
-    const matchQ = name.toLowerCase().includes(query);
-    const matchF = filter === "all" || (filter === "done") === done;
-    const show = matchQ && matchF;
+    const show = name.toLowerCase().includes(query) && (filter === "all" || (filter === "done") === done);
     b.style.display = show ? "" : "none";
     if (show) visible++;
   }
   document.getElementById("empty").style.display = visible ? "none" : "block";
-  document.getElementById("won").textContent = state.size;
+  document.getElementById("won").textContent = set.size;
   document.getElementById("total").textContent = ROSTER.length;
-  document.getElementById("pbar").style.width = (100 * state.size / ROSTER.length) + "%";
+  document.getElementById("pbar").style.width = (100 * set.size / ROSTER.length) + "%";
+  const slot = document.getElementById("chip-avatar");
+  slot.replaceChildren(avatarEl(p, "avatar"));
+  document.getElementById("chip-name").textContent = p.name;
 }
 
 document.getElementById("search").addEventListener("input", e => {
@@ -241,26 +409,163 @@ for (const b of document.querySelectorAll(".seg button")) {
   });
 }
 
-/* Reset with inline are-you-sure guard (no popups) */
-const resetBtn = document.getElementById("reset");
-let armed = false, disarmTimer = null;
-resetBtn.addEventListener("click", () => {
-  if (!armed) {
-    armed = true;
-    resetBtn.classList.add("armed");
-    resetBtn.textContent = "Sure? Click again to wipe";
-    disarmTimer = setTimeout(disarm, 4000);
+/* ---------- armed two-click guard (no popups) ---------- */
+function armable(btn, label, armedLabel, onFire) {
+  let armed = false, t = null;
+  const disarm = () => { armed = false; btn.classList.remove("armed"); btn.textContent = label; };
+  btn.addEventListener("click", () => {
+    if (!armed) { armed = true; btn.classList.add("armed"); btn.textContent = armedLabel; t = setTimeout(disarm, 4000); }
+    else { clearTimeout(t); disarm(); onFire(); }
+  });
+}
+armable(document.getElementById("reset"), "Reset all", "Sure? Click again to wipe", () => {
+  active().checks = []; saveDb(); render();
+});
+
+/* ---------- profile overlay ---------- */
+const overlay = document.getElementById("overlay");
+const plist = document.getElementById("plist");
+document.getElementById("chip").addEventListener("click", () => { overlay.classList.add("open"); renderProfiles(); });
+document.getElementById("close-overlay").addEventListener("click", closeOverlay);
+overlay.addEventListener("click", e => { if (e.target === overlay) closeOverlay(); });
+function closeOverlay() { overlay.classList.remove("open"); closeForm(); toast(""); }
+
+function renderProfiles() {
+  plist.replaceChildren();
+  for (const p of db.profiles) {
+    const card = document.createElement("div");
+    card.className = "pcard" + (p.id === db.active ? " active" : "");
+    card.appendChild(avatarEl(p, "avatar"));
+    const meta = document.createElement("div");
+    meta.className = "meta";
+    const pct = Math.round(100 * p.checks.length / ROSTER.length);
+    meta.innerHTML = "<b></b><span>" + p.checks.length + " / " + ROSTER.length + " won</span><div class='mini'><div style='width:" + pct + "%'></div></div>";
+    meta.querySelector("b").textContent = p.name;
+    card.appendChild(meta);
+    const acts = document.createElement("div");
+    acts.className = "acts";
+    const mk = (label, cls, fn) => {
+      const b = document.createElement("button");
+      b.className = cls; b.textContent = label; b.addEventListener("click", fn);
+      acts.appendChild(b); return b;
+    };
+    if (p.id !== db.active) mk("Use", "gold-btn", () => { db.active = p.id; saveDb(); render(); renderProfiles(); });
+    mk("Edit", "ghost", () => openForm(p));
+    mk("Code", "ghost", () => shareCode(p));
+    if (db.profiles.length > 1) armable(mk("Delete", "ghost", () => {}), "Delete", "Sure?", () => {
+      db.profiles = db.profiles.filter(x => x.id !== p.id);
+      if (db.active === p.id) db.active = db.profiles[0].id;
+      saveDb(); render(); renderProfiles();
+    });
+    card.appendChild(acts);
+    plist.appendChild(card);
+  }
+}
+
+/* ---------- create / edit form ---------- */
+const form = document.getElementById("form");
+const nameInput = document.getElementById("pname");
+const strip = document.getElementById("icon-strip");
+let formAvatar = null, editingId = null;
+for (const name of ROSTER) {
+  const b = document.createElement("button");
+  b.type = "button"; b.title = name;
+  b.innerHTML = '<img alt="' + name + '" loading="lazy" src="' + ICONS[name] + '">';
+  b.addEventListener("click", () => {
+    formAvatar = name;
+    strip.querySelectorAll("button").forEach(x => x.classList.toggle("sel", x === b));
+    preview();
+  });
+  strip.appendChild(b);
+}
+function preview() {
+  document.getElementById("preview").replaceChildren(
+    avatarEl({ name: nameInput.value || "?", avatar: formAvatar }, "avatar"));
+}
+nameInput.addEventListener("input", preview);
+document.getElementById("new-profile").addEventListener("click", () => openForm(null));
+document.getElementById("cancel-form").addEventListener("click", closeForm);
+function openForm(p) {
+  editingId = p ? p.id : null;
+  nameInput.value = p ? p.name : "";
+  formAvatar = p ? p.avatar : null;
+  strip.querySelectorAll("button").forEach(x => x.classList.toggle("sel", !!p && x.title === p.avatar));
+  document.getElementById("save-profile").textContent = p ? "Save" : "Create";
+  document.getElementById("form-hint").textContent = "";
+  form.classList.add("open");
+  preview(); nameInput.focus();
+}
+function closeForm() { form.classList.remove("open"); editingId = null; }
+document.getElementById("save-profile").addEventListener("click", () => {
+  const name = nameInput.value.trim();
+  if (!name) { document.getElementById("form-hint").textContent = "Give the profile a name first."; return; }
+  if (editingId) {
+    const p = db.profiles.find(x => x.id === editingId);
+    if (p) { p.name = name; p.avatar = formAvatar; }
   } else {
-    clearTimeout(disarmTimer);
-    state = new Set();
-    save(); disarm(); render();
+    const p = { id: uid(), name, avatar: formAvatar, checks: [] };
+    db.profiles.push(p); db.active = p.id;
+  }
+  saveDb(); render(); renderProfiles(); closeForm();
+});
+
+document.getElementById("upload-btn").addEventListener("click", () => document.getElementById("upload").click());
+document.getElementById("upload").addEventListener("change", e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const img = new Image();
+  img.onload = () => {
+    const c = document.createElement("canvas");
+    c.width = c.height = 96;
+    const s = Math.min(img.width, img.height);
+    c.getContext("2d").drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 96, 96);
+    formAvatar = c.toDataURL("image/jpeg", 0.85);
+    strip.querySelectorAll("button").forEach(x => x.classList.remove("sel"));
+    preview();
+    URL.revokeObjectURL(img.src);
+  };
+  img.src = URL.createObjectURL(f);
+  e.target.value = "";
+});
+
+/* ---------- share codes ---------- */
+function toast(msg) { document.getElementById("toast").textContent = msg; }
+function shareCode(p) {
+  const payload = {
+    n: p.name,
+    a: p.avatar && !p.avatar.startsWith("data:") ? p.avatar : null,
+    c: p.checks.map(n => ROSTER.indexOf(n)).filter(i => i >= 0),
+  };
+  const code = "AT1." + btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(payload))));
+  const io = document.getElementById("code-io");
+  io.value = code; io.focus(); io.select();
+  if (navigator.clipboard) navigator.clipboard.writeText(code).then(
+    () => toast("Code copied — send it to a friend or another PC."),
+    () => toast("Code shown below — press Ctrl+C to copy."));
+  else toast("Code shown below — press Ctrl+C to copy.");
+}
+document.getElementById("import-code").addEventListener("click", () => {
+  const io = document.getElementById("code-io");
+  const raw = io.value.trim();
+  try {
+    if (!raw.startsWith("AT1.")) throw 0;
+    const bytes = Uint8Array.from(atob(raw.slice(4)), ch => ch.charCodeAt(0));
+    const d = JSON.parse(new TextDecoder().decode(bytes));
+    if (typeof d.n !== "string" || !Array.isArray(d.c)) throw 0;
+    const p = {
+      id: uid(),
+      name: d.n.slice(0, 24) || "Imported",
+      avatar: d.a && ICONS[d.a] ? d.a : null,
+      checks: [...new Set(d.c.map(i => ROSTER[i]).filter(Boolean))],
+    };
+    db.profiles.push(p); db.active = p.id;
+    saveDb(); render(); renderProfiles();
+    io.value = "";
+    toast("Imported “" + p.name + "” — " + p.checks.length + " champions.");
+  } catch (e) {
+    toast("That code didn’t parse — check it was copied whole.");
   }
 });
-function disarm() {
-  armed = false;
-  resetBtn.classList.remove("armed");
-  resetBtn.textContent = "Reset all";
-}
 
 render();
 </script>
